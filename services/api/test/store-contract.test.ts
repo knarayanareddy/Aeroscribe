@@ -170,7 +170,7 @@ afterAll(async () => {
     await postgres?.dropDatabase(name).catch(() => undefined);
   }
   await postgres?.stop();
-});
+}, 60_000);
 
 afterEach(async () => {
   await Promise.all(

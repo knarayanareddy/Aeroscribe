@@ -821,36 +821,39 @@ that adds, removes or retypes a field fails that test until the dashboard's mapp
 
 ## 9. Configuration
 
-| Variable                         | Default                                       | Meaning                                                                            |
-| -------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `HOST`                           | `127.0.0.1`                                   | bind address (use `0.0.0.0` in a container)                                        |
-| `PORT`                           | `8787`                                        | bind port                                                                          |
-| `AEROSCRIBE_DATA_DIR`            | `./data`                                      | registry, runs, audit, CFD studies                                                 |
-| `AEROSCRIBE_STORE`               | `filesystem`                                  | `filesystem` or `postgres`; anything else stops the process at boot                |
-| `AEROSCRIBE_DATABASE_URL`        | _unset_                                       | required by `postgres`, refused when the store is `filesystem`                     |
-| `AEROSCRIBE_COORDINATION`        | `process`                                     | `process` or `redis`; where the rate limit and the stage lock live                 |
-| `AEROSCRIBE_REDIS_URL`           | _unset_                                       | required by `redis`, refused when coordination is `process`                        |
-| `AEROSCRIBE_AUTH`                | _derived_                                     | `none` \| `token` \| `oidc`; unset ⇒ `token` when a key is configured, else `none` |
-| `AEROSCRIBE_API_KEY`             | _unset_                                       | the shared key in `token` mode; refused with `oidc`, and with `none`               |
-| `OIDC_ISSUER`                    | _unset_                                       | required by `oidc`; `https`, loopback exempt; must match the discovery document    |
-| `OIDC_AUDIENCE`                  | _unset_                                       | required by `oidc`; the `aud` every token must carry                               |
-| `OIDC_CLIENT_ID`                 | = `OIDC_AUDIENCE`                             | the public client id the dashboard uses                                            |
-| `OIDC_SCOPES`                    | `openid profile email`                        | space- or comma-separated scopes the dashboard asks for                            |
-| `OIDC_CLOCK_SKEW_SECONDS`        | `60`                                          | tolerated clock difference with the issuer                                         |
-| `AEROSCRIBE_ADMIN_SUBS`          | _unset_                                       | comma-separated subjects that arrive as `admin`; `oidc` only                       |
-| `AEROSCRIBE_CONTACT_EMAIL`       | _unset_                                       | Crossref polite-pool `mailto`                                                      |
-| `AEROSCRIBE_OFFLINE`             | `false`                                       | `true` ⇒ fixture corpus, no network                                                |
-| `SU2_CFD_BINARY`                 | _unset_                                       | absolute path; availability is probed, not assumed                                 |
-| `LATEX_BINARY`                   | _unset_                                       | absolute path to `pdflatex`; a PDF is produced only when it answers `--version`    |
-| `LATEX_TIMEOUT_MS`               | `120000`                                      | wall-clock limit per engine pass (two passes)                                      |
-| `AEROSCRIBE_CORS_ORIGINS`        | `http://localhost:5173,http://localhost:5174` | comma-separated allowlist                                                          |
-| `AEROSCRIBE_UPSTREAM_TIMEOUT_MS` | `15000`                                       | per-attempt and per-provider deadline                                              |
-| `AEROSCRIBE_RETRY_BASE_MS`       | `2000`                                        | first backoff step (RULE-042)                                                      |
-| `AEROSCRIBE_DOI_MAX_AGE_DAYS`    | `30`                                          | age at which a stored DOI verification is `stale` (RULE-002)                       |
-| `SEMANTIC_SCHOLAR_API_KEY`       | _unset_                                       | server-side only; never sent to the browser                                        |
-| `LOG_LEVEL`                      | `info`                                        | `debug` \| `info` \| `warn` \| `error` \| `silent` (RULE-053)                      |
-| `AEROSCRIBE_VERSION`             | `dev`                                         | release identifier reported by `/health`                                           |
-| `GIT_SHA`                        | `unknown`                                     | commit the image was built from, reported by `/health`                             |
+| Variable                         | Default                                       | Meaning                                                                                           |
+| -------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `HOST`                           | `127.0.0.1`                                   | bind address (use `0.0.0.0` in a container)                                                       |
+| `NODE_ENV`                       | _unset_                                       | `production` refuses an unauthenticated non-loopback bind unless `AEROSCRIBE_ALLOW_INSECURE=true` |
+| `PORT`                           | `8787`                                        | bind port                                                                                         |
+| `AEROSCRIBE_DATA_DIR`            | `./data`                                      | registry, runs, audit, CFD studies                                                                |
+| `AEROSCRIBE_STORE`               | `filesystem`                                  | `filesystem` or `postgres`; anything else stops the process at boot                               |
+| `AEROSCRIBE_DATABASE_URL`        | _unset_                                       | required by `postgres`, refused when the store is `filesystem`                                    |
+| `AEROSCRIBE_COORDINATION`        | `process`                                     | `process` or `redis`; where the rate limit and the stage lock live                                |
+| `AEROSCRIBE_REDIS_URL`           | _unset_                                       | required by `redis`, refused when coordination is `process`                                       |
+| `AEROSCRIBE_AUTH`                | _derived_                                     | `none` \| `token` \| `oidc`; unset ⇒ `token` when a key is configured, else `none`                |
+| `AEROSCRIBE_TRUST_PROXY`         | `false`                                       | trust `X-Forwarded-For` for rate-limit identity; enable only behind a proxy that overwrites it    |
+| `AEROSCRIBE_ALLOW_INSECURE`      | `false`                                       | allow an unauthenticated production API on a non-loopback address (isolated demos only)           |
+| `AEROSCRIBE_API_KEY`             | _unset_                                       | the shared key in `token` mode; refused with `oidc`, and with `none`                              |
+| `OIDC_ISSUER`                    | _unset_                                       | required by `oidc`; `https`, loopback exempt; must match the discovery document                   |
+| `OIDC_AUDIENCE`                  | _unset_                                       | required by `oidc`; the `aud` every token must carry                                              |
+| `OIDC_CLIENT_ID`                 | = `OIDC_AUDIENCE`                             | the public client id the dashboard uses                                                           |
+| `OIDC_SCOPES`                    | `openid profile email`                        | space- or comma-separated scopes the dashboard asks for                                           |
+| `OIDC_CLOCK_SKEW_SECONDS`        | `60`                                          | tolerated clock difference with the issuer                                                        |
+| `AEROSCRIBE_ADMIN_SUBS`          | _unset_                                       | comma-separated subjects that arrive as `admin`; `oidc` only                                      |
+| `AEROSCRIBE_CONTACT_EMAIL`       | _unset_                                       | Crossref polite-pool `mailto`                                                                     |
+| `AEROSCRIBE_OFFLINE`             | `false`                                       | `true` ⇒ fixture corpus, no network                                                               |
+| `SU2_CFD_BINARY`                 | _unset_                                       | absolute path; availability is probed, not assumed                                                |
+| `LATEX_BINARY`                   | _unset_                                       | absolute path to `pdflatex`; a PDF is produced only when it answers `--version`                   |
+| `LATEX_TIMEOUT_MS`               | `120000`                                      | wall-clock limit per engine pass (two passes)                                                     |
+| `AEROSCRIBE_CORS_ORIGINS`        | `http://localhost:5173,http://localhost:5174` | comma-separated allowlist                                                                         |
+| `AEROSCRIBE_UPSTREAM_TIMEOUT_MS` | `15000`                                       | per-attempt and per-provider deadline                                                             |
+| `AEROSCRIBE_RETRY_BASE_MS`       | `2000`                                        | first backoff step (RULE-042)                                                                     |
+| `AEROSCRIBE_DOI_MAX_AGE_DAYS`    | `30`                                          | age at which a stored DOI verification is `stale` (RULE-002)                                      |
+| `SEMANTIC_SCHOLAR_API_KEY`       | _unset_                                       | server-side only; never sent to the browser                                                       |
+| `LOG_LEVEL`                      | `info`                                        | `debug` \| `info` \| `warn` \| `error` \| `silent` (RULE-053)                                     |
+| `AEROSCRIBE_VERSION`             | `dev`                                         | release identifier reported by `/health`                                                          |
+| `GIT_SHA`                        | `unknown`                                     | commit the image was built from, reported by `/health`                                            |
 
 Every variable is described in `services/api/.env.example`; copy it to `services/api/.env`
 for local work. Neither browser app reads any of them — a key in a Vite bundle is a public key.

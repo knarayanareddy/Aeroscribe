@@ -26,6 +26,8 @@ describe('loadConfig', () => {
     expect(config.apiKey).toBe('');
     expect(config.contactEmail).toBe('');
     expect(config.offline).toBe(false);
+    expect(config.trustProxy).toBe(false);
+    expect(config.allowInsecure).toBe(false);
     expect(config.su2Binary).toBeNull();
     expect(config.corsOrigins).toEqual(['http://localhost:5173', 'http://localhost:5174']);
     expect(config.upstreamTimeoutMs).toBe(15_000);

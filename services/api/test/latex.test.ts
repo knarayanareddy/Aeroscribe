@@ -475,6 +475,26 @@ process.exit(0);`,
     return dir;
   }
 
+  it('disables shell escape and passes only a minimal environment', async () => {
+    const argsFile = join(directory, 'engine-args.json');
+    const binary = await pdfEngine(
+      'safe-engine',
+      `fs.writeFileSync(${JSON.stringify(argsFile)}, JSON.stringify({ argv: args, env: process.env }));`,
+    );
+    const dir = await workDir();
+    await compileLatex({ binary, workDir: dir, passes: 1 });
+
+    const captured = JSON.parse(await readFile(argsFile, 'utf8')) as {
+      argv: string[];
+      env: Record<string, string>;
+    };
+    expect(captured.argv).toContain('-no-shell-escape');
+    expect(captured.argv).toContain('-halt-on-error');
+    expect(captured.env.HOME).toBe(dir);
+    expect(captured.env).not.toHaveProperty('AEROSCRIBE_API_KEY');
+    expect(captured.env).not.toHaveProperty('ANTHROPIC_API_KEY');
+  });
+
   it('returns the PDF it wrote, with its size and hash', async () => {
     const binary = await pdfEngine();
     const dir = await workDir();

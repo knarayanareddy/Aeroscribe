@@ -51,10 +51,26 @@ function runPass(binary: string, workDir: string, timeoutMs: number): Promise<Pa
     const started = Date.now();
     let output = '';
     let settled = false;
-    const child = spawn(binary, ['-interaction=nonstopmode', '-halt-on-error', 'manuscript.tex'], {
-      cwd: workDir,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    // `-no-shell-escape` keeps untrusted manuscript content from executing
+    // commands through TeX's `\write18`. The environment is minimal too: the
+    // engine needs PATH and a writable HOME/TMPDIR for its caches, but not the
+    // API's secrets or proxy credentials.
+    const texEnv: NodeJS.ProcessEnv = {
+      PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
+      HOME: workDir,
+      TMPDIR: process.env.TMPDIR ?? '/tmp',
+      TEXMFVAR: join(workDir, '.texmf-var'),
+      TEXMFCACHE: join(workDir, '.texmf-cache'),
+    };
+    const child = spawn(
+      binary,
+      ['-no-shell-escape', '-interaction=nonstopmode', '-halt-on-error', 'manuscript.tex'],
+      {
+        cwd: workDir,
+        env: texEnv,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
 
     const timer = setTimeout(() => {
       if (settled) return;

@@ -77,6 +77,10 @@ services:
       AEROSCRIBE_STORE: postgres
       AEROSCRIBE_DATABASE_URL: postgres://aeroscribe:${AEROSCRIBE_DB_PASSWORD}@postgres:5432/aeroscribe
       AEROSCRIBE_COORDINATION: redis
+      # Caddy is the only ingress and overwrites X-Forwarded-For from the
+      # remote host; without this every client would share Caddy's address in
+      # the rate limiter.
+      AEROSCRIBE_TRUST_PROXY: 'true'
       AEROSCRIBE_REDIS_URL: redis://redis:6379/0
       # ── Identity ─────────────────────────────────────────────────────────
       # Which kind of credential this stack accepts. Required, because the two
