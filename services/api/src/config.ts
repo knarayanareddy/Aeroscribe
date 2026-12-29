@@ -63,6 +63,18 @@ export interface Config {
    * existed. `loadConfig` always sets it.
    */
   auth?: AuthSettings;
+  /**
+   * Trust `X-Forwarded-For` for rate-limit client identity. Off by default:
+   * any caller can spoof the header unless a trusted reverse proxy overwrites
+   * it (set `AEROSCRIBE_TRUST_PROXY=true` behind Caddy or an equivalent).
+   */
+  trustProxy?: boolean;
+  /**
+   * Explicit opt-in for an unauthenticated production process bound to a
+   * non-loopback address. Intended only for isolated demos; normally production
+   * uses `AEROSCRIBE_AUTH=token` or `oidc`, or binds loopback behind a proxy.
+   */
+  allowInsecure?: boolean;
   /** Verbosity of the JSON log stream (RULE-053). */
   logLevel: LogLevel;
   /** Release identifier reported by `/health`; the build sets it. */
@@ -260,7 +272,36 @@ export function authSettings(config: Config): AuthSettings {
  * API runs unauthenticated and `/health` reports that, which is the honest
  * state for a local development server and a dangerous one for a deployment.
  */
+function isLoopbackHost(host: string): boolean {
+  const normalized = host
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '');
+  return normalized === '127.0.0.1' || normalized === 'localhost' || normalized === '::1';
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const host = envString(env, 'HOST', '127.0.0.1');
+  const auth = parseAuth(env);
+  const allowInsecure = envBool(env, 'AEROSCRIBE_ALLOW_INSECURE', false);
+  const trustProxy = envBool(env, 'AEROSCRIBE_TRUST_PROXY', false);
+
+  // A production process that listens on a reachable address without any
+  // authentication is an open API. Refuse before binding unless the operator
+  // explicitly accepts that risk or binds loopback.
+  if (
+    envString(env, 'NODE_ENV').toLowerCase() === 'production' &&
+    auth.mode === 'none' &&
+    !isLoopbackHost(host) &&
+    !allowInsecure
+  ) {
+    throw new Error(
+      `Refusing to start unauthenticated production API on HOST="${host}". ` +
+        'Set AEROSCRIBE_AUTH=token with AEROSCRIBE_API_KEY, use AEROSCRIBE_AUTH=oidc, ' +
+        'bind HOST=127.0.0.1, or set AEROSCRIBE_ALLOW_INSECURE=true for an isolated demo.',
+    );
+  }
+
   const store = parseStore(env);
   const databaseUrl = envString(env, 'AEROSCRIBE_DATABASE_URL') || null;
 
@@ -301,7 +342,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
 
   return {
-    host: envString(env, 'HOST', '127.0.0.1'),
+    host,
     port: envInt(env, 'PORT', 8787),
     dataDir: resolve(envString(env, 'AEROSCRIBE_DATA_DIR', './data')),
     apiKey: envString(env, 'AEROSCRIBE_API_KEY'),
@@ -325,7 +366,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databaseUrl,
     coordination,
     redisUrl,
-    auth: parseAuth(env),
+    auth,
+    trustProxy,
+    allowInsecure,
     logLevel: parseLogLevel(env.LOG_LEVEL),
     version: envString(env, 'AEROSCRIBE_VERSION', 'dev'),
     commit: envString(env, 'GIT_SHA', 'unknown'),

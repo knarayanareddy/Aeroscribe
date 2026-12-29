@@ -54,6 +54,31 @@ describe('choosing the mode', () => {
       /only means something with/,
     );
   });
+
+  it('refuses an open production API on a reachable address unless explicitly allowed', () => {
+    expect(() => loadConfig({ NODE_ENV: 'production', HOST: '0.0.0.0' })).toThrow(
+      /Refusing to start unauthenticated production API/,
+    );
+    expect(() => loadConfig({ NODE_ENV: 'production', HOST: '::' })).toThrow(
+      /Refusing to start unauthenticated production API/,
+    );
+    expect(
+      loadConfig({ NODE_ENV: 'production', HOST: '0.0.0.0', AEROSCRIBE_API_KEY: 'k' }).auth?.mode,
+    ).toBe('token');
+    expect(loadConfig({ NODE_ENV: 'production', HOST: '127.0.0.1' }).auth?.mode).toBe('none');
+    expect(
+      loadConfig({
+        NODE_ENV: 'production',
+        HOST: '0.0.0.0',
+        AEROSCRIBE_ALLOW_INSECURE: 'true',
+      }).allowInsecure,
+    ).toBe(true);
+  });
+
+  it('defaults trustProxy off and reads it explicitly', () => {
+    expect(loadConfig({}).trustProxy).toBe(false);
+    expect(loadConfig({ AEROSCRIBE_TRUST_PROXY: 'true' }).trustProxy).toBe(true);
+  });
 });
 
 describe('oidc', () => {

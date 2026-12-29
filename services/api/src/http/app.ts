@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { authSettings, type Capabilities, type Config } from '../config';
@@ -66,8 +66,38 @@ function bearerToken(header: string | undefined): string | null {
   return match?.[1]?.trim() ?? null;
 }
 
-function clientKey(header: string | undefined, forwardedFor: string | undefined): string {
-  return bearerToken(header) ?? forwardedFor?.split(',')[0]?.trim() ?? 'anonymous';
+function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+interface ClientKeyInput {
+  authorization: string | undefined;
+  forwardedFor: string | undefined;
+  remoteAddress: string | undefined;
+  trustProxy: boolean;
+}
+
+/**
+ * The rate-limit budget key. A bearer token is hashed so raw credentials never
+ * sit in coordinator memory or Redis. `X-Forwarded-For` is honoured only when
+ * the deployment opts in with a trusted proxy; otherwise a caller could rotate
+ * the header to evade the limit. Without a token or trusted proxy, the socket
+ * address (or `anonymous` in unit tests) is the key.
+ */
+function clientKey({
+  authorization,
+  forwardedFor,
+  remoteAddress,
+  trustProxy,
+}: ClientKeyInput): string {
+  const token = bearerToken(authorization);
+  if (token !== null) return `token:${hashToken(token)}`;
+  if (trustProxy) {
+    const forwarded = forwardedFor?.split(',')[0]?.trim();
+    if (forwarded) return `ip:${forwarded}`;
+  }
+  if (remoteAddress) return `ip:${remoteAddress}`;
+  return 'anonymous';
 }
 
 /**
@@ -228,9 +258,15 @@ export function createApp({
 
     // A subject has a budget of their own; a shared key or an anonymous caller
     // keeps the key it always had, so `token` mode behaves exactly as before.
+    const env = context.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined;
     const key = principal
       ? `user:${principal.sub}`
-      : clientKey(context.req.header('authorization'), context.req.header('x-forwarded-for'));
+      : clientKey({
+          authorization: context.req.header('authorization'),
+          forwardedFor: context.req.header('x-forwarded-for'),
+          remoteAddress: env?.incoming?.socket?.remoteAddress,
+          trustProxy: config.trustProxy === true,
+        });
     const result = await coordinator.limit(key);
     context.header('x-ratelimit-remaining', String(result.remaining));
     if (!result.allowed) {

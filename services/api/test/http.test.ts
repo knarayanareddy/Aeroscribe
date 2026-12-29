@@ -206,10 +206,22 @@ describe('rate limiting', () => {
     expect((await app.request('/api/v1/runs')).status).toBe(200);
   });
 
-  it('limits each client separately', async () => {
+  it('ignores spoofed X-Forwarded-For when no proxy is trusted', async () => {
     const now = 0;
     const limiter = createProcessCoordinator({ limit: 1, windowMs: 1_000, now: () => now });
     const app = makeApp({}, limiter);
+
+    await app.request('/api/v1/runs', { headers: { 'x-forwarded-for': '203.0.113.9' } });
+    const spoofed = await app.request('/api/v1/runs', {
+      headers: { 'x-forwarded-for': '203.0.113.10' },
+    });
+    expect(spoofed.status).toBe(429);
+  });
+
+  it('limits each forwarded client separately only when trustProxy is enabled', async () => {
+    const now = 0;
+    const limiter = createProcessCoordinator({ limit: 1, windowMs: 1_000, now: () => now });
+    const app = makeApp({ trustProxy: true }, limiter);
 
     await app.request('/api/v1/runs', { headers: { 'x-forwarded-for': '203.0.113.9' } });
     const other = await app.request('/api/v1/runs', {

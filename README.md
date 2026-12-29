@@ -129,6 +129,7 @@ configuration as "Not configured".
 
 The API has its own environment: `AEROSCRIBE_API_KEY`, `AEROSCRIBE_CONTACT_EMAIL`,
 `AEROSCRIBE_OFFLINE`, `AEROSCRIBE_DATA_DIR`, `SU2_CFD_BINARY`, `AEROSCRIBE_CORS_ORIGINS`,
+`AEROSCRIBE_TRUST_PROXY`, `AEROSCRIBE_ALLOW_INSECURE`,
 `AEROSCRIBE_UPSTREAM_TIMEOUT_MS`, `AEROSCRIBE_RETRY_BASE_MS` and the server-only
 `SEMANTIC_SCHOLAR_API_KEY`. Every one is listed with its default in
 [`services/api/.env.example`](services/api/.env.example) and explained in
