@@ -21,7 +21,7 @@
 # build is a combination this repository cannot test locally. The glibc base is
 # the one the test suite and the smoke scripts run on.
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:26-bookworm-slim AS runtime
 WORKDIR /app
 
 # Typesetting is optional: without an engine, stage 8 still writes the `.tex`
